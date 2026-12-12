@@ -1,0 +1,117 @@
+# LangChain SRE POC
+
+A runnable Python/FastAPI proof of concept for:
+
+- Mock API with health and products endpoints
+- Automated API health checks
+- Deterministic HEALTHY / WARNING / CRITICAL classification
+- LangChain-assisted SRE analysis and remediation suggestions
+- Email alerts when a service is unhealthy
+- SQLite / PostgreSQL persistence
+- LangChain chatbot for querying operational data
+- Failure simulation endpoints for live demos
+
+## Architecture
+
+```text
+Mock API
+   |
+   v
+Health Monitor ---> Deterministic Severity
+   |                        |
+   |                        v
+   +------------------> LangChain SRE Analysis
+                            |
+                  +---------+---------+
+                  |                   |
+                  v                   v
+         SQLite / PostgreSQL     Email Alerts
+                  |
+                  v
+             SRE Chatbot
+```
+
+## Quick start
+
+Requires Python 3.12+. Uses SQLite by default (no external database required).
+
+1. Create a virtualenv and install dependencies:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+# Windows: .venv\Scripts\activate
+
+pip install -r requirements.txt
+```
+
+2. Copy the environment file and add your OpenAI API key:
+
+```bash
+cp .env.example .env
+```
+
+3. Start the API:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+4. Open Swagger:
+
+```text
+http://localhost:8000/docs
+```
+
+To use PostgreSQL instead of SQLite, set `DATABASE_URL` in `.env`, for example:
+
+```text
+DATABASE_URL=postgresql+psycopg://sre:sre@localhost:5432/sre
+```
+
+## Main endpoints
+
+### Mock business API
+
+- `GET /api/products`
+- `GET /api/health`
+
+### Failure simulation
+
+- `POST /api/admin/simulation/healthy`
+- `POST /api/admin/simulation/slow`
+- `POST /api/admin/simulation/error`
+- `GET /api/admin/simulation`
+
+### SRE
+
+- `POST /api/sre/run-check`
+- `GET /api/sre/checks`
+- `GET /api/sre/incidents`
+- `POST /api/sre/chat`
+
+## Demo flow
+
+1. Start in healthy mode.
+2. Call `POST /api/sre/run-check`.
+3. Switch to slow mode.
+4. Run another check.
+5. Switch to error mode.
+6. Run several checks.
+7. Ask the chatbot:
+   - "What APIs are currently unhealthy?"
+   - "What happened to the products API?"
+   - "Show the most recent critical incidents."
+   - "What remediation was recommended?"
+
+## Health thresholds
+
+- HEALTHY: HTTP 2xx/3xx and latency below 1000 ms
+- WARNING: HTTP 4xx, latency 1000-3000 ms, or one transient failure
+- CRITICAL: unreachable, HTTP 5xx, latency above 3000 ms, or repeated failures
+
+The deterministic result is the monitoring source of truth. The LLM is used to explain context, probable cause, impact, and remedies.
+
+## Notes
+
+For a production banking environment, replace the demo scheduler and SMTP handling with approved enterprise services, use Azure OpenAI if required, keep chatbot database credentials read-only, and add Prometheus/Grafana for metrics and dashboards.
